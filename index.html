@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Barkod Kontrol</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:#f2f4f7;color:#1c2430}
@@ -20,12 +20,15 @@ button{background:#1d4ed8;color:#fff;border:0;cursor:pointer}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
 td{border-top:1px solid #e3e7ee;padding:6px 4px;overflow-wrap:anywhere}
 small{color:#5b6573}
-[hidden]{display:none}
+#goruntu{position:relative;margin-top:8px}
+video{width:100%;display:block;border-radius:8px}
+#goruntu div{position:absolute;left:3%;right:3%;top:50%;border-top:2px solid red}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Barkod Kontrol</h1>
+<h1>Barkod Kontrol <small>sürüm 2</small></h1>
 <section>
   <h2>1. Excel listesini yükleyin</h2>
   <input type="file" id="dosya" accept=".xlsx,.xls,.csv">
@@ -39,7 +42,8 @@ small{color:#5b6573}
 <section id="okuma" hidden>
   <h2>2. Kartı okutun</h2>
   <button id="kamera">Kamerayı aç</button>
-  <div id="goruntu"></div>
+  <div id="goruntu" hidden><video id="video" playsinline muted></video><div></div></div>
+  <label>Kamera okumazsa: barkodun fotoğrafını çekin<input type="file" id="foto" accept="image/*" capture="environment"></label>
   <label>Barkod okuyucu veya elle giriş (Enter)<input id="elle" autocomplete="off"></label>
 </section>
 <section id="sonuc" hidden aria-live="assertive"></section>
@@ -52,7 +56,7 @@ small{color:#5b6573}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let kitap,basliklar=[],satirlar=[],kayitlar=[],tarayici,son={kod:'',an:0};
+let kitap,basliklar=[],satirlar=[],kayitlar=[],akis,son={kod:'',an:0};
 
 function norm(v){
   const s=String(v??'').replace(/\s+/g,'').toLocaleUpperCase('tr');
@@ -135,21 +139,59 @@ function ciz(){
 
 $('elle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();isle(e.target.value);e.target.value=''}};
 
-$('kamera').onclick=async()=>{
-  const dugme=$('kamera'); dugme.disabled=true;
-  try{
-    if(tarayici){await tarayici.stop();tarayici.clear();tarayici=null;dugme.textContent='Kamerayı aç'}
-    else{
-      const t=new Html5Qrcode('goruntu');
-      await t.start({facingMode:'environment'},{fps:10},kod=>{
+const secenek={formats:['Code128','Code39','ITF','EAN-13','QRCode','PDF417'],tryHarder:true,maxNumberOfSymbols:1};
+const tuval=document.createElement('canvas');
+async function coz(kaynak,g,y){
+  tuval.width=g;tuval.height=y;
+  const c=tuval.getContext('2d',{willReadFrequently:true});
+  c.drawImage(kaynak,0,0,g,y);
+  const s=await ZXingWASM.readBarcodes(c.getImageData(0,0,g,y),secenek);
+  return s.length?s[0].text:'';
+}
+function kapat(){
+  if(akis)akis.getTracks().forEach(t=>t.stop());
+  akis=null;$('goruntu').hidden=true;$('kamera').textContent='Kamerayı aç';
+}
+async function tara(benim){
+  while(akis===benim){
+    const v=$('video');
+    if(v.videoWidth){
+      const kod=await coz(v,v.videoWidth,v.videoHeight);
+      if(akis!==benim)return;
+      if(kod){
         const an=Date.now(), ayni=kod===son.kod&&an-son.an<3000;
         son={kod,an};
         if(!ayni)isle(kod);
-      });
-      tarayici=t;dugme.textContent='Kamerayı kapat';
+      }
     }
-  }catch(x){alert('Kamera açılamadı. Kamera iznini ve sayfanın https ile açıldığını kontrol edin.\n'+x)}
+    await new Promise(r=>setTimeout(r,150));
+  }
+}
+$('kamera').onclick=async()=>{
+  if(akis)return kapat();
+  const dugme=$('kamera'); dugme.disabled=true;
+  try{
+    akis=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    const iz=akis.getVideoTracks()[0], o=iz.getCapabilities?iz.getCapabilities():{};
+    const ek=[];
+    if(o.focusMode&&o.focusMode.includes('continuous'))ek.push({focusMode:'continuous'});
+    if(o.zoom)ek.push({zoom:Math.min(2,o.zoom.max)});
+    if(ek.length)await iz.applyConstraints({advanced:ek}).catch(()=>{});
+    $('video').srcObject=akis;$('goruntu').hidden=false;
+    await $('video').play();
+    dugme.textContent='Kamerayı kapat';
+    tara(akis).catch(x=>{kapat();alert('Barkod okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.\n'+x)});
+  }catch(x){kapat();alert('Kamera açılamadı. Kamera iznini ve sayfanın https ile açıldığını kontrol edin.\n'+x)}
   dugme.disabled=false;
+};
+$('foto').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{
+    const r=await createImageBitmap(f), o=Math.min(1,2400/Math.max(r.width,r.height));
+    const kod=await coz(r,Math.round(r.width*o),Math.round(r.height*o));
+    if(kod)isle(kod); else alert('Fotoğrafta barkod okunamadı. Daha net ve parlamasız bir fotoğraf çekin.');
+  }catch(x){alert('Fotoğraf okunamadı: '+x)}
+  e.target.value='';
 };
 
 $('indir').onclick=()=>{
