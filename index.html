@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Türkiye Sağlık Vadisi Katılımcı Kontrolü</title>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b7f7c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:#f2f4f7;color:#1c2430}
@@ -74,7 +78,7 @@ summary{cursor:pointer;font-weight:600}
   <button id="indir">Sonuçları Excel olarak indir</button>
   <button id="sil" class="ince">Listeyi ve kayıtları telefondan sil</button>
 </details>
-<footer>Sürüm 13 · Güncelleme tarihi: 29.12.2026</footer>
+<footer>Sürüm 14 · Güncelleme tarihi: 29.12.2026</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -292,6 +296,7 @@ $('indir').onclick=()=>{
   XLSX.writeFile(wb,'katilimci-kontrol-sonuclari.xlsx');
 };
 geriYukle();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
