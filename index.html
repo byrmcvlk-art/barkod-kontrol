@@ -42,6 +42,12 @@ summary{cursor:pointer;font-weight:600}
 .grup{padding:10px 0 0;margin:0;border-radius:0;border-top:1px solid #e3e7ee;margin-top:8px}
 .ikon{width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:.4em}
 #sonuc .ikon{display:block;width:48px;height:48px;margin:0 auto 6px}
+td b,td small{display:block;font-weight:500}
+td.islem{width:1%;white-space:nowrap;text-align:right;vertical-align:middle}
+.kucuk{width:36px;height:36px;padding:0;margin:0 0 0 4px;background:#eef2ff;color:#1d4ed8}
+.kucuk.kirmizi{background:#fee2e2;color:#b91c1c}
+.kucuk .ikon{margin:0}
+.toplu{vertical-align:middle;width:32px;height:32px;margin-left:8px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -70,15 +76,16 @@ summary{cursor:pointer;font-weight:600}
 <details id="rapor" hidden>
   <summary>İstatistik</summary>
   <p id="sayac"></p>
-  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Listede bulunanlar (<span id="n-okunan">0</span>)</summary><div class="kaydir"><table><tbody id="t-okunan"></tbody></table></div></details>
-  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7m0-7l-7 7"/></svg>Listede bulunmayanlar (<span id="n-yok">0</span>)</summary><div class="kaydir"><table><tbody id="t-yok"></tbody></table></div></details>
-  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg>Bekleyen kişiler (<span id="n-bekleyen">0</span>)</summary><div class="kaydir"><table><tbody id="t-bekleyen"></tbody></table></div></details>
-  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.5 5.5l13 13"/></svg>Hatalı okuma (<span id="n-hatali">0</span>)</summary><div class="kaydir"><table><tbody id="t-hatali"></tbody></table></div></details>
-  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Okuma hatası (fotoğraf/elle giriş) (<span id="n-okuma">0</span>)</summary><div class="kaydir"><table><tbody id="t-okuma"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Listede bulunanlar (<span id="n-okunan">0</span>)<button class="kucuk kirmizi toplu" data-grup="okunan" title="Bu bölümü sil" aria-label="Bu bölümü sil" hidden></button></summary><div class="kaydir"><table><tbody id="t-okunan"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7m0-7l-7 7"/></svg>Listede bulunmayanlar (<span id="n-yok">0</span>)<button class="kucuk kirmizi toplu" data-grup="yok" title="Bu bölümü sil" aria-label="Bu bölümü sil" hidden></button></summary><div class="kaydir"><table><tbody id="t-yok"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg>Bekleyen kişiler (<span id="n-bekleyen">0</span>)<button class="kucuk kirmizi toplu" data-grup="bekleyen" title="Bu bölümü sil" aria-label="Bu bölümü sil" hidden></button></summary><div class="kaydir"><table><tbody id="t-bekleyen"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.5 5.5l13 13"/></svg>Hatalı okuma (<span id="n-hatali">0</span>)<button class="kucuk kirmizi toplu" data-grup="hatali" title="Bu bölümü sil" aria-label="Bu bölümü sil" hidden></button></summary><div class="kaydir"><table><tbody id="t-hatali"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Okuma hatası (foto/elle) (<span id="n-okuma">0</span>)<button class="kucuk kirmizi toplu" data-grup="okuma" title="Bu bölümü sil" aria-label="Bu bölümü sil" hidden></button></summary><div class="kaydir"><table><tbody id="t-okuma"></tbody></table></div></details>
   <button id="indir">Sonuçları Excel olarak indir</button>
-  <button id="sil" class="ince">Listeyi ve kayıtları telefondan sil</button>
+  <button id="silKayit" class="ince">Okutma kayıtlarını sil</button>
+  <button id="silListe" class="ince">Excel listesini sil</button>
 </details>
-<footer>Sürüm 14 · Güncelleme tarihi: 29.12.2026</footer>
+<footer>Sürüm 16 · Güncelleme tarihi: 29.12.2026</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -130,7 +137,6 @@ function ekraniSifirla(){son={kod:'',an:0};clearTimeout(bekleyen);yedek(false);$
 function sutunlar(anahtar,ad){
   for(const id of ['anahtar','ad'])$(id).replaceChildren(...basliklar.map((b,i)=>new Option(b,i)));
   $('anahtar').value=anahtar;$('ad').value=ad;
-  $('okuma').hidden=$('rapor').hidden=!satirlar.length;
 }
 function bilgi(){return satirlar.length+' kişi yüklendi · Ad: '+basliklar[+$('ad').value]+' · Barkod: '+basliklar[+$('anahtar').value]}
 function eslestir(){
@@ -149,7 +155,7 @@ function geriYukle(){
     const v=JSON.parse(localStorage.getItem(DEPO)); if(!v)return;
     ({basliklar,satirlar,kayitlar,tekrarlar,denemeler}=v);
     sutunlar(v.anahtar,v.ad);ciz();
-    hata(bilgi()+' · kayıtlı listeden devam ediliyor');
+    hata(satirlar.length?bilgi()+' · kayıtlı listeden devam ediliyor':'Kayıtlı okutmalar var, Excel listesini yükleyin.');
   }catch(x){}
 }
 function ara(kod){
@@ -191,29 +197,70 @@ function isle(ham,yontem='Kamera'){
   ciz();
 }
 function gelenler(){return new Set(kayitlar.filter(r=>r.i!==null).map(r=>r.i))}
+const CIZIM=d=>'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const KALEM=CIZIM('<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>'), COP=CIZIM('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>');
+function dugme(ikon,ad,sinif,is){
+  const b=document.createElement('button');
+  b.className='kucuk '+sinif;b.innerHTML=ikon;b.title=ad;b.setAttribute('aria-label',ad);b.onclick=is;
+  return b;
+}
 function satirYaz(id,liste){
   $('n-'+id).textContent=liste.length;
-  $('t-'+id).replaceChildren(...liste.map(d=>{
-    const tr=document.createElement('tr');
-    for(const v of d)tr.insertCell().textContent=v;
+  document.querySelector('[data-grup="'+id+'"]').hidden=!liste.length;
+  $('t-'+id).replaceChildren(...liste.map(({yazi,kayit})=>{
+    const tr=document.createElement('tr'), td=tr.insertCell();
+    yazi.forEach((v,n)=>{const d=document.createElement(n?'small':'b');d.textContent=v;td.append(d)});
+    if(kayit){
+      const h=tr.insertCell();h.className='islem';
+      h.append(dugme(KALEM,'Numarayı düzenle','',()=>duzenle(kayit)),dugme(COP,'Kaydı sil','kirmizi',()=>sil(kayit)));
+    }
     return tr;
   }));
 }
 function kim(kod){const r=ara(kod);return r.length===1?isim(r[0]):kod}
+function ayniKisi(a,b){const x=ara(a),y=ara(b);return norm(a)===norm(b)||(x.length===1&&y.length===1&&x[0]===y[0])}
+function degisti(){son={kod:'',an:0};clearTimeout(bekleyen);$('sonuc').hidden=true;ciz()}
+function sil(r){
+  if(!confirm(kim(r.kod)+' ('+r.zaman+') kaydı silinsin mi?'))return;
+  if(tekrarlar.includes(r))tekrarlar.splice(tekrarlar.indexOf(r),1);
+  else{
+    kayitlar.splice(kayitlar.indexOf(r),1);
+    tekrarlar=tekrarlar.filter(t=>!ayniKisi(t.kod,r.kod));
+  }
+  degisti();
+}
+function duzenle(r){
+  const kod=(prompt('Barkod numarasını düzeltin:',r.kod)||'').trim();
+  if(!kod||kod===r.kod)return;
+  if(kayitlar.some(k=>k!==r&&ayniKisi(k.kod,kod)))return alert('Bu numara zaten okutulmuş. Gereksizse bu kaydı silin.');
+  if(tekrarlar.includes(r)){
+    tekrarlar.splice(tekrarlar.indexOf(r),1);
+    kayitlar.push({kod,zaman:r.zaman,yontem:'Elle'});
+  }else{
+    tekrarlar=tekrarlar.filter(t=>!ayniKisi(t.kod,r.kod));
+    r.kod=kod;r.yontem='Elle';
+  }
+  eslestir();degisti();
+}
 function hatalilar(){
-  return [...kayitlar.filter(r=>r.durum==='Birden fazla kayıt').map(r=>[r.kod,r.durum,r.zaman]),
-    ...tekrarlar.map(r=>[kim(r.kod),'Tekrar okutma',r.zaman])];
+  return [...kayitlar.filter(r=>r.durum==='Birden fazla kayıt').map(r=>({ad:r.kod,hata:r.durum,kayit:r})),
+    ...tekrarlar.map(r=>({ad:kim(r.kod),hata:'Tekrar okutma',kayit:r}))];
 }
 function ciz(){
   const g=gelenler();
   const bekleyenler=satirlar.map((s,i)=>i).filter(i=>!g.has(i));
   $('sayac').textContent='Toplam '+satirlar.length+' · Okunan '+g.size+' · Bekleyen '+bekleyenler.length+' · Okunamayan deneme '+denemeler;
-  satirYaz('okunan',kayitlar.filter(r=>r.i!==null).reverse().map(r=>[isim(r.i),r.zaman]));
-  satirYaz('yok',kayitlar.filter(r=>r.durum==='Listede yok').reverse().map(r=>[r.kod,r.zaman]));
-  satirYaz('bekleyen',bekleyenler.map(i=>[isim(i)]));
-  satirYaz('hatali',hatalilar().reverse());
-  satirYaz('okuma',kayitlar.filter(r=>r.yontem&&r.yontem!=='Kamera').reverse().map(r=>[r.i===null?r.kod:isim(r.i),r.yontem,r.zaman]));
-  if(satirlar.length)kaydet();
+  const ters=kayitlar.slice().reverse();
+  satirYaz('okunan',ters.filter(r=>r.i!==null).map(r=>({yazi:[isim(r.i),r.kod,r.zaman],kayit:r})));
+  satirYaz('yok',ters.filter(r=>r.durum==='Listede yok').map(r=>({yazi:[r.kod,r.zaman],kayit:r})));
+  satirYaz('bekleyen',bekleyenler.map(i=>({yazi:[isim(i)]})));
+  satirYaz('hatali',hatalilar().reverse().map(h=>({yazi:[h.ad,h.hata+' · '+h.kayit.kod,h.kayit.zaman],kayit:h.kayit})));
+  satirYaz('okuma',ters.filter(r=>r.yontem&&r.yontem!=='Kamera').map(r=>({yazi:[r.i===null?r.kod:isim(r.i),r.yontem+' · '+r.kod,r.zaman],kayit:r})));
+  $('okuma').hidden=!satirlar.length;
+  $('rapor').hidden=!(satirlar.length||kayitlar.length);
+  if(!satirlar.length&&kayitlar.length)$('sayac').textContent=kayitlar.length+' okutma kaydı saklanıyor. Liste yüklenince eşleştirilecek.';
+  if(satirlar.length||kayitlar.length)kaydet();
+  else try{localStorage.removeItem(DEPO)}catch(x){}
 }
 
 $('elle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();isle(e.target.value,'Elle');e.target.value=''}};
@@ -275,14 +322,48 @@ $('foto').onchange=async e=>{
 };
 
 $('okunmadi').onclick=()=>{yedek(true);okumaHatasi()};
-$('sil').onclick=()=>{
-  if(!confirm('Liste ve tüm okutma kayıtları bu telefondan silinecek. Emin misiniz?'))return;
-  kapat();
-  try{localStorage.removeItem(DEPO)}catch(x){}
-  basliklar=[];satirlar=[];kayitlar=[];tekrarlar=[];denemeler=0;
-  ekraniSifirla();$('okuma').hidden=$('rapor').hidden=true;$('dosya').value='';
-  hata('Liste ve kayıtlar silindi.');
+$('silKayit').onclick=()=>{
+  if(!confirm('TÜM okutma kayıtları silinecek. Excel listesi kalacak. Emin misiniz?'))return;
+  kayitlar=[];tekrarlar=[];denemeler=0;
+  ekraniSifirla();ciz();hata(satirlar.length?bilgi():'Okutma kayıtları silindi.');
 };
+$('silListe').onclick=()=>{
+  if(!satirlar.length)return alert('Silinecek liste yok.');
+  if(!confirm('Excel listesi bu telefondan silinecek. Okutma kayıtları kalacak ve yeni liste yüklenince onunla eşleştirilecek. Emin misiniz?'))return;
+  listeBosalt();ekraniSifirla();ciz();$('dosya').value='';hata('Excel listesi silindi.');
+};
+function listeBosalt(){
+  kapat();satirlar=[];basliklar=[];
+  for(const r of kayitlar){r.i=null;r.durum='Liste silindi'}
+}
+const GRUP={okunan:'Listede bulunanlar',yok:'Listede bulunmayanlar',bekleyen:'Bekleyen kişiler',hatali:'Hatalı okuma',okuma:'Okuma hatası'};
+function kayitlariSil(secim){
+  const giden=kayitlar.filter(secim);
+  kayitlar=kayitlar.filter(r=>!secim(r));
+  tekrarlar=tekrarlar.filter(t=>!giden.some(r=>ayniKisi(t.kod,r.kod)));
+}
+function grupSil(k){
+  const adet=$('n-'+k).textContent;
+  let soru=GRUP[k]+' bölümündeki '+adet+' kayıt silinsin mi?';
+  if(k==='bekleyen')soru='Henüz okutulmamış '+adet+' kişi EXCEL LİSTESİNDEN çıkarılacak. Geri almak için listeyi yeniden yüklemeniz gerekir. Devam edilsin mi?';
+  if(k==='okunan'||k==='okuma')soru+=' Bu kişiler yeniden bekleyenlere döner.';
+  if(!confirm(soru))return;
+  if(k==='okunan')kayitlariSil(r=>r.i!==null);
+  if(k==='yok')kayitlariSil(r=>r.durum==='Listede yok');
+  if(k==='okuma'){kayitlariSil(r=>r.yontem&&r.yontem!=='Kamera');denemeler=0}
+  if(k==='hatali'){tekrarlar=[];kayitlar=kayitlar.filter(r=>r.durum!=='Birden fazla kayıt')}
+  if(k==='bekleyen'){
+    const g=gelenler();
+    satirlar=satirlar.filter((s,i)=>g.has(i));
+    if(satirlar.length)eslestir();else listeBosalt();
+  }
+  degisti();
+  if(k==='bekleyen')hata(satirlar.length?bilgi():'Listede kişi kalmadı.');
+}
+for(const b of document.querySelectorAll('.toplu')){
+  b.innerHTML=COP;
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();grupSil(b.dataset.grup)};
+}
 
 $('indir').onclick=()=>{
   const g=gelenler(), wb=XLSX.utils.book_new();
@@ -292,7 +373,7 @@ $('indir').onclick=()=>{
     return [...basliklar.map((_,j)=>s[j]??''),r?'Geldi':'Okutulmadı',r?r.zaman:''];
   })]);
   ekle('Okutmalar',[['Okunan','Ad soyad','Durum','Zaman'],...kayitlar.map(r=>[r.kod,r.i===null?'':isim(r.i),r.durum,r.zaman])]);
-  ekle('Hatalı okutmalar',[['Okunan / kişi','Hata','Zaman'],...hatalilar()]);
+  ekle('Hatalı okutmalar',[['Okunan / kişi','Hata','Zaman'],...hatalilar().map(h=>[h.ad,h.hata,h.kayit.zaman])]);
   XLSX.writeFile(wb,'katilimci-kontrol-sonuclari.xlsx');
 };
 geriYukle();
