@@ -16,7 +16,7 @@ label{display:block;margin-top:10px;font-size:.9rem}
 input,select,button{font:inherit;width:100%;padding:10px;margin-top:4px;border:1px solid #c5ccd6;border-radius:8px;background:#fff;color:inherit}
 button{background:#1d4ed8;color:#fff;border:0;cursor:pointer}
 #sonuc{font-size:1.15rem;text-align:center;white-space:pre-line;overflow-wrap:anywhere}
-.ok{background:#d1fae5!important}.yok{background:#fee2e2!important}.tekrar{background:#fef3c7!important}
+.ok{background:#d1fae5!important}.yok{background:#fee2e2!important}.tekrar{background:#b91c1c!important;color:#fff;font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
 td{border-top:1px solid #e3e7ee;padding:6px 4px;overflow-wrap:anywhere}
 small{color:#5b6573}
@@ -30,12 +30,16 @@ video{width:100%;display:block;border-radius:8px}
 video{max-height:55vh;object-fit:cover}
 summary{cursor:pointer;font-weight:600}
 .kaydir{max-height:40vh;overflow:auto}
+.ince{background:none;color:#1d4ed8;padding:8px;text-decoration:underline}
+.grup{padding:10px 0 0;margin:0;border-radius:0;border-top:1px solid #e3e7ee;margin-top:8px}
+.ikon{width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:.4em}
+#sonuc .ikon{display:block;width:48px;height:48px;margin:0 auto 6px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Katılımcı Kontrol <small>sürüm 4</small></h1>
+<h1>Katılımcı Kontrol <small>sürüm 8</small></h1>
 <section>
   <label class="excel"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#15803d"/><path d="M9 8l14 16M23 8L9 24" stroke="#fff" stroke-width="4"/></svg><span>Excel listesi yükle</span><input type="file" id="dosya" accept=".xlsx,.xls,.csv"></label>
   <div hidden>
@@ -48,6 +52,7 @@ summary{cursor:pointer;font-weight:600}
 <section id="okuma" hidden>
   <button id="kamera">Kamerayı aç</button>
   <div id="goruntu" hidden><video id="video" playsinline muted></video><div></div></div>
+  <button id="okunmadi" class="ince" hidden>Barkod okunmuyor mu?</button>
 </section>
 <section id="sonuc" hidden aria-live="assertive"></section>
 <section id="yedek" hidden>
@@ -55,27 +60,42 @@ summary{cursor:pointer;font-weight:600}
   <label>veya numarayı elle girin (Enter)<input id="elle" inputmode="numeric" enterkeyhint="done" autocomplete="off"></label>
 </section>
 <details id="rapor" hidden>
-  <summary>Sonuçlar</summary>
+  <summary>İstatistik</summary>
   <p id="sayac"></p>
-  <div class="kaydir"><table><tbody id="kayitlar"></tbody></table></div>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Okunan kişiler (<span id="n-okunan">0</span>)</summary><div class="kaydir"><table><tbody id="t-okunan"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg>Bekleyen kişiler (<span id="n-bekleyen">0</span>)</summary><div class="kaydir"><table><tbody id="t-bekleyen"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.5 5.5l13 13"/></svg>Hatalı okutmalar (<span id="n-hatali">0</span>)</summary><div class="kaydir"><table><tbody id="t-hatali"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Okuma hatası (fotoğraf/elle giriş) (<span id="n-okuma">0</span>)</summary><div class="kaydir"><table><tbody id="t-okuma"></tbody></table></div></details>
   <button id="indir">Sonuçları Excel olarak indir</button>
+  <button id="sil" class="ince">Listeyi ve kayıtları telefondan sil</button>
 </details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let kitap,basliklar=[],satirlar=[],kayitlar=[],akis,bekleyen,okunamadi,son={kod:'',an:0};
+let kitap,basliklar=[],satirlar=[],kayitlar=[],tekrarlar=[],denemeler=0,akis,bekleyen,okunamadi,son={kod:'',an:0};
 
 function norm(v){
   const s=String(v??'').replace(/\s+/g,'').toLocaleUpperCase('tr');
   return /^\d+$/.test(s)?s.replace(/^0+(?=\d)/,''):s;
 }
 function yedek(g){$('yedek').hidden=!g}
-function sureBaslat(){clearTimeout(okunamadi);okunamadi=setTimeout(()=>yedek(true),8000)}
+function okumaHatasi(){denemeler++;ciz()}
+function sureBaslat(){clearTimeout(okunamadi);okunamadi=setTimeout(()=>{yedek(true);okumaHatasi()},8000)}
+let ses;
+document.addEventListener('click',()=>{ses=ses||new (window.AudioContext||window.webkitAudioContext)();ses.resume()});
+function uyariSesi(){
+  if(!ses)return;
+  for(let n=0;n<3;n++){
+    const o=ses.createOscillator(),t=ses.currentTime+n*.25;
+    o.type='square';o.frequency.value=440;o.connect(ses.destination);o.start(t);o.stop(t+.15);
+  }
+}
+const IKON={ok:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',yok:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7m0-7l-7 7"/></svg>',tekrar:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.5 5.5l13 13"/></svg>',uyari:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 21h20L12 3z"/><path d="M12 10v5m0 3v.01"/></svg>',barkod:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/></svg>'};
+function goster(ikon,metin){$('sonuc').innerHTML=IKON[ikon];$('sonuc').append(metin)}
 function hata(m){$('durum').textContent=m}
 
 $('dosya').onchange=async e=>{
   const f=e.target.files[0]; if(!f)return;
-  if(kayitlar.length&&!confirm('Okutma kayıtları silinecek. Devam edilsin mi?')){e.target.value='';return}
   try{
     const veri=await f.arrayBuffer();
     kitap=/\.csv$/i.test(f.name)
@@ -89,19 +109,38 @@ function sayfaSec(){
   const t=XLSX.utils.sheet_to_json(kitap.Sheets[kitap.SheetNames[0]],{header:1,defval:'',raw:true,blankrows:false});
   basliklar=(t[0]||[]).map((b,i)=>String(b).trim()||'Sütun '+(i+1));
   satirlar=t.slice(1);
-  for(const id of ['anahtar','ad'])$(id).replaceChildren(...basliklar.map((b,i)=>new Option(b,i)));
-  $('anahtar').value=Math.min(2,basliklar.length-1);
-  $('ad').value=Math.min(1,basliklar.length-1);
-  $('okuma').hidden=$('rapor').hidden=!satirlar.length;
-  sifirla();
-  hata(satirlar.length?satirlar.length+' kişi yüklendi · Ad: '+basliklar[+$('ad').value]+' · Barkod: '+basliklar[+$('anahtar').value]:'İlk sayfada kayıt yok.');
+  sutunlar(Math.min(2,basliklar.length-1),Math.min(1,basliklar.length-1));
+  eslestir();
+  ekraniSifirla();ciz();
+  hata(satirlar.length?bilgi():'İlk sayfada kayıt yok.');
 }
-function sifirla(){kayitlar=[];son={kod:'',an:0};clearTimeout(bekleyen);yedek(false);$('sonuc').hidden=true;ciz()}
-$('anahtar').onchange=$('ad').onchange=e=>{
-  if(e.target.id==='anahtar'&&kayitlar.length){alert('Karşılaştırma sütunu değiştiği için okutma kayıtları sıfırlandı.');sifirla()}
-  else ciz();
-};
-
+const DEPO='katilimciKontrol';
+function ekraniSifirla(){son={kod:'',an:0};clearTimeout(bekleyen);yedek(false);$('okunmadi').hidden=true;$('sonuc').hidden=true}
+function sutunlar(anahtar,ad){
+  for(const id of ['anahtar','ad'])$(id).replaceChildren(...basliklar.map((b,i)=>new Option(b,i)));
+  $('anahtar').value=anahtar;$('ad').value=ad;
+  $('okuma').hidden=$('rapor').hidden=!satirlar.length;
+}
+function bilgi(){return satirlar.length+' kişi yüklendi · Ad: '+basliklar[+$('ad').value]+' · Barkod: '+basliklar[+$('anahtar').value]}
+function eslestir(){
+  for(const r of kayitlar){
+    const b=ara(r.kod);
+    r.i=b.length===1?b[0]:null;
+    r.durum=b.length>1?'Birden fazla kayıt':b.length?'Listede':'Listede yok';
+  }
+}
+function kaydet(){
+  try{localStorage.setItem(DEPO,JSON.stringify({basliklar,satirlar,kayitlar,tekrarlar,denemeler,anahtar:$('anahtar').value,ad:$('ad').value}))}
+  catch(x){hata('Uyarı: Kayıtlar telefona saklanamıyor. İşiniz bitince Excel olarak indirin.')}
+}
+function geriYukle(){
+  try{
+    const v=JSON.parse(localStorage.getItem(DEPO)); if(!v)return;
+    ({basliklar,satirlar,kayitlar,tekrarlar,denemeler}=v);
+    sutunlar(v.anahtar,v.ad);ciz();
+    hata(bilgi()+' · kayıtlı listeden devam ediliyor');
+  }catch(x){}
+}
 function ara(kod){
   const k=+$('anahtar').value;
   const adaylar=[norm(kod),...(kod.match(/(?<!\d)\d{11}(?!\d)/g)||[]).map(norm)];
@@ -113,41 +152,58 @@ function ara(kod){
 }
 function isim(i){return String(satirlar[i][+$('ad').value]??'')}
 
-function isle(ham){
+function isle(ham,yontem='Kamera'){
   const kod=String(ham).trim(); if(!kod)return;
   const bulunan=ara(kod), i=bulunan.length===1?bulunan[0]:null;
-  const onceki=kayitlar.some(r=>i!==null?r.i===i:r.kod===kod);
-  let sinif,mesaj,durum;
-  if(bulunan.length>1){sinif='tekrar';durum='Birden fazla kayıt';mesaj='⚠️ Listede bu değerden '+bulunan.length+' tane var'}
-  else if(i===null){sinif='yok';durum='Listede yok';mesaj='❌ LİSTEDE YOK'}
-  else if(onceki){sinif='tekrar';durum='Tekrar';mesaj='⚠️ DAHA ÖNCE OKUTULDU\n'+isim(i)}
-  else{sinif='ok';durum='Listede';mesaj='✅ LİSTEDE\n'+isim(i)}
+  const eski=kayitlar.find(r=>i!==null?r.i===i:r.kod===kod), onceki=!!eski;
+  let sinif,mesaj,durum,ikon;
+  if(onceki){sinif='tekrar';durum='Tekrar';ikon='tekrar';mesaj='DAHA ÖNCE OKUTULDU!\n'+(i!==null?isim(i)+'\n':eski.durum+'\n')+'İlk okutma: '+eski.zaman}
+  else if(bulunan.length>1){sinif='tekrar';durum='Birden fazla kayıt';ikon='uyari';mesaj='Listede bu değerden '+bulunan.length+' tane var'}
+  else if(i===null){sinif='yok';durum='Listede yok';ikon='yok';mesaj='LİSTEDE YOK'}
+  else{sinif='ok';durum='Listede';ikon='ok';mesaj='LİSTEDE\n'+isim(i)}
   clearTimeout(bekleyen);
   $('sonuc').className='';
-  $('sonuc').textContent='📷 BARKOD OKUNDU\n'+kod;
+  goster('barkod','BARKOD OKUNDU\n'+kod);
   $('sonuc').hidden=false;
   $('sonuc').scrollIntoView({block:'nearest'});
-  if(akis)sureBaslat();
+  clearTimeout(okunamadi);yedek(false);$('okunmadi').hidden=false;
   bekleyen=setTimeout(()=>{
-    yedek(sinif==='yok');
     $('sonuc').className=sinif;
-    $('sonuc').textContent=mesaj+'\nOkunan: '+kod;
-    if(navigator.vibrate)navigator.vibrate(sinif==='ok'?100:[100,80,100]);
+    if(sinif==='tekrar')uyariSesi();
+    goster(ikon,mesaj+'\nOkunan: '+kod);
+    if(navigator.vibrate)navigator.vibrate(sinif==='ok'?100:[300,100,300,100,300]);
   },1000);
-  if(!onceki)kayitlar.push({kod,i,durum,zaman:new Date().toLocaleString('tr-TR')});
+  const zaman=new Date().toLocaleString('tr-TR');
+  if(onceki)tekrarlar.push({kod,zaman});
+  else kayitlar.push({kod,i,durum,zaman,yontem});
   ciz();
 }
 function gelenler(){return new Set(kayitlar.filter(r=>r.i!==null).map(r=>r.i))}
-function ciz(){
-  $('sayac').textContent='Listede bulunan: '+gelenler().size+' / '+satirlar.length+' · Listede olmayan okutma: '+kayitlar.filter(r=>r.durum==='Listede yok').length;
-  $('kayitlar').replaceChildren(...kayitlar.slice().reverse().map(r=>{
+function satirYaz(id,liste){
+  $('n-'+id).textContent=liste.length;
+  $('t-'+id).replaceChildren(...liste.map(d=>{
     const tr=document.createElement('tr');
-    for(const v of [r.i===null?r.kod:isim(r.i),r.durum,r.zaman])tr.insertCell().textContent=v;
+    for(const v of d)tr.insertCell().textContent=v;
     return tr;
   }));
 }
+function kim(kod){const r=ara(kod);return r.length===1?isim(r[0]):kod}
+function hatalilar(){
+  return [...kayitlar.filter(r=>r.durum!=='Listede').map(r=>[r.kod,r.durum,r.zaman]),
+    ...tekrarlar.map(r=>[kim(r.kod),'Tekrar okutma',r.zaman])];
+}
+function ciz(){
+  const g=gelenler();
+  const bekleyenler=satirlar.map((s,i)=>i).filter(i=>!g.has(i));
+  $('sayac').textContent='Toplam '+satirlar.length+' · Okunan '+g.size+' · Bekleyen '+bekleyenler.length+' · Okunamayan deneme '+denemeler;
+  satirYaz('okunan',kayitlar.filter(r=>r.i!==null).reverse().map(r=>[isim(r.i),r.zaman]));
+  satirYaz('bekleyen',bekleyenler.map(i=>[isim(i)]));
+  satirYaz('hatali',hatalilar().reverse());
+  satirYaz('okuma',kayitlar.filter(r=>r.yontem&&r.yontem!=='Kamera').reverse().map(r=>[r.i===null?r.kod:isim(r.i),r.yontem,r.zaman]));
+  if(satirlar.length)kaydet();
+}
 
-$('elle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();isle(e.target.value);e.target.value=''}};
+$('elle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();isle(e.target.value,'Elle');e.target.value=''}};
 
 const secenek={formats:['Code128','Code39','ITF','EAN-13','QRCode','PDF417'],tryHarder:true,maxNumberOfSymbols:1};
 const tuval=document.createElement('canvas');
@@ -169,7 +225,7 @@ async function tara(benim){
       const kod=await coz(v,v.videoWidth,v.videoHeight);
       if(akis!==benim)return;
       if(kod){
-        const an=Date.now(), ayni=kod===son.kod&&an-son.an<3000;
+        const an=Date.now(), ayni=kod===son.kod&&an-son.an<2000;
         son={kod,an};
         if(!ayni)isle(kod);
       }
@@ -200,9 +256,19 @@ $('foto').onchange=async e=>{
   try{
     const r=await createImageBitmap(f), o=Math.min(1,2400/Math.max(r.width,r.height));
     const kod=await coz(r,Math.round(r.width*o),Math.round(r.height*o));
-    if(kod)isle(kod); else alert('Fotoğrafta barkod okunamadı. Daha net ve parlamasız bir fotoğraf çekin.');
+    if(kod)isle(kod,'Fotoğraf'); else okumaHatasi(),alert('Fotoğrafta barkod okunamadı. Daha net ve parlamasız bir fotoğraf çekin.');
   }catch(x){alert('Fotoğraf okunamadı: '+x)}
   e.target.value='';
+};
+
+$('okunmadi').onclick=()=>{yedek(true);okumaHatasi()};
+$('sil').onclick=()=>{
+  if(!confirm('Liste ve tüm okutma kayıtları bu telefondan silinecek. Emin misiniz?'))return;
+  kapat();
+  try{localStorage.removeItem(DEPO)}catch(x){}
+  basliklar=[];satirlar=[];kayitlar=[];tekrarlar=[];denemeler=0;
+  ekraniSifirla();$('okuma').hidden=$('rapor').hidden=true;$('dosya').value='';
+  hata('Liste ve kayıtlar silindi.');
 };
 
 $('indir').onclick=()=>{
@@ -213,9 +279,10 @@ $('indir').onclick=()=>{
     return [...basliklar.map((_,j)=>s[j]??''),r?'Geldi':'Okutulmadı',r?r.zaman:''];
   })]);
   ekle('Okutmalar',[['Okunan','Ad soyad','Durum','Zaman'],...kayitlar.map(r=>[r.kod,r.i===null?'':isim(r.i),r.durum,r.zaman])]);
+  ekle('Hatalı okutmalar',[['Okunan / kişi','Hata','Zaman'],...hatalilar()]);
   XLSX.writeFile(wb,'katilimci-kontrol-sonuclari.xlsx');
 };
-window.onbeforeunload=e=>{if(kayitlar.length)e.preventDefault()};
+geriYukle();
 </script>
 </body>
 </html>
