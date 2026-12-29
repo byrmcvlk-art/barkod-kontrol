@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Barkod Kontrol</title>
+<title>Katılımcı Kontrol</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js"></script>
 <style>
@@ -11,7 +11,7 @@
 body{margin:0;font-family:system-ui,sans-serif;background:#f2f4f7;color:#1c2430}
 main{max-width:640px;margin:auto;padding:16px}
 h1{font-size:1.4rem}h2{font-size:1.05rem;margin:0 0 10px}
-section{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px}
+section,details{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px}
 label{display:block;margin-top:10px;font-size:.9rem}
 input,select,button{font:inherit;width:100%;padding:10px;margin-top:4px;border:1px solid #c5ccd6;border-radius:8px;background:#fff;color:inherit}
 button{background:#1d4ed8;color:#fff;border:0;cursor:pointer}
@@ -23,45 +23,54 @@ small{color:#5b6573}
 #goruntu{position:relative;margin-top:8px}
 video{width:100%;display:block;border-radius:8px}
 #goruntu div{position:absolute;left:3%;right:3%;top:50%;border-top:2px solid red}
+.excel{display:flex;align-items:center;gap:10px;margin:0;font-weight:600;cursor:pointer}
+.excel input{position:absolute;opacity:0;width:1px;height:1px}
+#durum{margin:8px 0 0;font-size:.85rem}
+#kamera{font-size:1.2rem;padding:16px}
+video{max-height:55vh;object-fit:cover}
+summary{cursor:pointer;font-weight:600}
+.kaydir{max-height:40vh;overflow:auto}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Barkod Kontrol <small>sürüm 3</small></h1>
+<h1>Katılımcı Kontrol <small>sürüm 4</small></h1>
 <section>
-  <h2>1. Excel listesini yükleyin</h2>
-  <input type="file" id="dosya" accept=".xlsx,.xls,.csv">
-  <div id="ayar" hidden>
+  <label class="excel"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#15803d"/><path d="M9 8l14 16M23 8L9 24" stroke="#fff" stroke-width="4"/></svg><span>Excel listesi yükle</span><input type="file" id="dosya" accept=".xlsx,.xls,.csv"></label>
+  <div hidden>
     
     <label>Barkodla karşılaştırılacak sütun<select id="anahtar"></select></label>
     <label>Ad soyad sütunu<select id="ad"></select></label>
   </div>
-  <p id="durum"><small>İlk satır sütun başlıkları olmalı. Liste cihazınızdan dışarı gönderilmez.</small></p>
+  <p id="durum"><small>İlk satır başlık · 2. sütun ad soyad · 3. sütun barkod numarası</small></p>
 </section>
 <section id="okuma" hidden>
-  <h2>2. Kartı okutun</h2>
   <button id="kamera">Kamerayı aç</button>
   <div id="goruntu" hidden><video id="video" playsinline muted></video><div></div></div>
-  <label>Kamera okumazsa: barkodun fotoğrafını çekin<input type="file" id="foto" accept="image/*" capture="environment"></label>
-  <label>Barkod okuyucu veya elle giriş (Enter)<input id="elle" autocomplete="off"></label>
 </section>
 <section id="sonuc" hidden aria-live="assertive"></section>
-<section id="rapor" hidden>
-  <h2>3. Sonuçlar</h2>
-  <p id="sayac"></p>
-  <table><tbody id="kayitlar"></tbody></table>
-  <button id="indir">Sonuçları Excel olarak indir</button>
+<section id="yedek" hidden>
+  <label>Barkodun fotoğrafını çekin<input type="file" id="foto" accept="image/*" capture="environment"></label>
+  <label>veya numarayı elle girin (Enter)<input id="elle" inputmode="numeric" enterkeyhint="done" autocomplete="off"></label>
 </section>
+<details id="rapor" hidden>
+  <summary>Sonuçlar</summary>
+  <p id="sayac"></p>
+  <div class="kaydir"><table><tbody id="kayitlar"></tbody></table></div>
+  <button id="indir">Sonuçları Excel olarak indir</button>
+</details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let kitap,basliklar=[],satirlar=[],kayitlar=[],akis,bekleyen,son={kod:'',an:0};
+let kitap,basliklar=[],satirlar=[],kayitlar=[],akis,bekleyen,okunamadi,son={kod:'',an:0};
 
 function norm(v){
   const s=String(v??'').replace(/\s+/g,'').toLocaleUpperCase('tr');
   return /^\d+$/.test(s)?s.replace(/^0+(?=\d)/,''):s;
 }
+function yedek(g){$('yedek').hidden=!g}
+function sureBaslat(){clearTimeout(okunamadi);okunamadi=setTimeout(()=>yedek(true),8000)}
 function hata(m){$('durum').textContent=m}
 
 $('dosya').onchange=async e=>{
@@ -83,12 +92,11 @@ function sayfaSec(){
   for(const id of ['anahtar','ad'])$(id).replaceChildren(...basliklar.map((b,i)=>new Option(b,i)));
   $('anahtar').value=Math.min(2,basliklar.length-1);
   $('ad').value=Math.min(1,basliklar.length-1);
-  $('ayar').hidden=false;
   $('okuma').hidden=$('rapor').hidden=!satirlar.length;
   sifirla();
-  hata(satirlar.length?satirlar.length+' kişi yüklendi. Sütun seçimlerini kontrol edin.':'İlk sayfada kayıt yok.');
+  hata(satirlar.length?satirlar.length+' kişi yüklendi · Ad: '+basliklar[+$('ad').value]+' · Barkod: '+basliklar[+$('anahtar').value]:'İlk sayfada kayıt yok.');
 }
-function sifirla(){kayitlar=[];son={kod:'',an:0};clearTimeout(bekleyen);$('sonuc').hidden=true;ciz()}
+function sifirla(){kayitlar=[];son={kod:'',an:0};clearTimeout(bekleyen);yedek(false);$('sonuc').hidden=true;ciz()}
 $('anahtar').onchange=$('ad').onchange=e=>{
   if(e.target.id==='anahtar'&&kayitlar.length){alert('Karşılaştırma sütunu değiştiği için okutma kayıtları sıfırlandı.');sifirla()}
   else ciz();
@@ -119,7 +127,9 @@ function isle(ham){
   $('sonuc').textContent='📷 BARKOD OKUNDU\n'+kod;
   $('sonuc').hidden=false;
   $('sonuc').scrollIntoView({block:'nearest'});
+  if(akis)sureBaslat();
   bekleyen=setTimeout(()=>{
+    yedek(sinif==='yok');
     $('sonuc').className=sinif;
     $('sonuc').textContent=mesaj+'\nOkunan: '+kod;
     if(navigator.vibrate)navigator.vibrate(sinif==='ok'?100:[100,80,100]);
@@ -150,7 +160,7 @@ async function coz(kaynak,g,y){
 }
 function kapat(){
   if(akis)akis.getTracks().forEach(t=>t.stop());
-  akis=null;$('goruntu').hidden=true;$('kamera').textContent='Kamerayı aç';
+  akis=null;clearTimeout(okunamadi);$('goruntu').hidden=true;$('kamera').textContent='Kamerayı aç';
 }
 async function tara(benim){
   while(akis===benim){
@@ -180,8 +190,9 @@ $('kamera').onclick=async()=>{
     $('video').srcObject=akis;$('goruntu').hidden=false;
     await $('video').play();
     dugme.textContent='Kamerayı kapat';
-    tara(akis).catch(x=>{kapat();alert('Barkod okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.\n'+x)});
-  }catch(x){kapat();alert('Kamera açılamadı. Kamera iznini ve sayfanın https ile açıldığını kontrol edin.\n'+x)}
+    sureBaslat();
+    tara(akis).catch(x=>{kapat();yedek(true);alert('Barkod okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.\n'+x)});
+  }catch(x){kapat();yedek(true);alert('Kamera açılamadı. Kamera iznini ve sayfanın https ile açıldığını kontrol edin.\n'+x)}
   dugme.disabled=false;
 };
 $('foto').onchange=async e=>{
@@ -202,7 +213,7 @@ $('indir').onclick=()=>{
     return [...basliklar.map((_,j)=>s[j]??''),r?'Geldi':'Okutulmadı',r?r.zaman:''];
   })]);
   ekle('Okutmalar',[['Okunan','Ad soyad','Durum','Zaman'],...kayitlar.map(r=>[r.kod,r.i===null?'':isim(r.i),r.durum,r.zaman])]);
-  XLSX.writeFile(wb,'barkod-sonuclari.xlsx');
+  XLSX.writeFile(wb,'katilimci-kontrol-sonuclari.xlsx');
 };
 window.onbeforeunload=e=>{if(kayitlar.length)e.preventDefault()};
 </script>
