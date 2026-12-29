@@ -16,7 +16,9 @@ label{display:block;margin-top:10px;font-size:.9rem}
 input,select,button{font:inherit;width:100%;padding:10px;margin-top:4px;border:1px solid #c5ccd6;border-radius:8px;background:#fff;color:inherit}
 button{background:#1d4ed8;color:#fff;border:0;cursor:pointer}
 #sonuc{font-size:1.15rem;text-align:center;white-space:pre-line;overflow-wrap:anywhere}
-.ok{background:#d1fae5!important}.yok{background:#fee2e2!important}.tekrar{background:#b91c1c!important;color:#fff;font-weight:700}
+.ok{background:#15803d!important;color:#fff;font-weight:700}.yok{background:#c2410c!important;color:#fff;font-weight:700}
+#sonuc.ok,#sonuc.yok,#sonuc.tekrar{font-size:1.5rem;padding:24px 16px}
+#sonuc.ok .ikon,#sonuc.yok .ikon,#sonuc.tekrar .ikon{width:80px;height:80px}.tekrar{background:#b91c1c!important;color:#fff;font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
 td{border-top:1px solid #e3e7ee;padding:6px 4px;overflow-wrap:anywhere}
 small{color:#5b6573}
@@ -39,7 +41,7 @@ summary{cursor:pointer;font-weight:600}
 </head>
 <body>
 <main>
-<h1>Katılımcı Kontrol <small>sürüm 8</small></h1>
+<h1>Katılımcı Kontrol <small>sürüm 10</small></h1>
 <section>
   <label class="excel"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#15803d"/><path d="M9 8l14 16M23 8L9 24" stroke="#fff" stroke-width="4"/></svg><span>Excel listesi yükle</span><input type="file" id="dosya" accept=".xlsx,.xls,.csv"></label>
   <div hidden>
@@ -62,9 +64,10 @@ summary{cursor:pointer;font-weight:600}
 <details id="rapor" hidden>
   <summary>İstatistik</summary>
   <p id="sayac"></p>
-  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Okunan kişiler (<span id="n-okunan">0</span>)</summary><div class="kaydir"><table><tbody id="t-okunan"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Listede bulunanlar (<span id="n-okunan">0</span>)</summary><div class="kaydir"><table><tbody id="t-okunan"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7m0-7l-7 7"/></svg>Listede bulunmayanlar (<span id="n-yok">0</span>)</summary><div class="kaydir"><table><tbody id="t-yok"></tbody></table></div></details>
   <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg>Bekleyen kişiler (<span id="n-bekleyen">0</span>)</summary><div class="kaydir"><table><tbody id="t-bekleyen"></tbody></table></div></details>
-  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.5 5.5l13 13"/></svg>Hatalı okutmalar (<span id="n-hatali">0</span>)</summary><div class="kaydir"><table><tbody id="t-hatali"></tbody></table></div></details>
+  <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.5 5.5l13 13"/></svg>Hatalı okuma (<span id="n-hatali">0</span>)</summary><div class="kaydir"><table><tbody id="t-hatali"></tbody></table></div></details>
   <details class="grup"><summary><svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Okuma hatası (fotoğraf/elle giriş) (<span id="n-okuma">0</span>)</summary><div class="kaydir"><table><tbody id="t-okuma"></tbody></table></div></details>
   <button id="indir">Sonuçları Excel olarak indir</button>
   <button id="sil" class="ince">Listeyi ve kayıtları telefondan sil</button>
@@ -83,11 +86,12 @@ function okumaHatasi(){denemeler++;ciz()}
 function sureBaslat(){clearTimeout(okunamadi);okunamadi=setTimeout(()=>{yedek(true);okumaHatasi()},8000)}
 let ses;
 document.addEventListener('click',()=>{ses=ses||new (window.AudioContext||window.webkitAudioContext)();ses.resume()});
-function uyariSesi(){
+function uyariSesi(tur){
   if(!ses)return;
-  for(let n=0;n<3;n++){
+  const [adet,hz]={ok:[1,1000],yok:[2,300],tekrar:[3,440]}[tur];
+  for(let n=0;n<adet;n++){
     const o=ses.createOscillator(),t=ses.currentTime+n*.25;
-    o.type='square';o.frequency.value=440;o.connect(ses.destination);o.start(t);o.stop(t+.15);
+    o.type='square';o.frequency.value=hz;o.connect(ses.destination);o.start(t);o.stop(t+.18);
   }
 }
 const IKON={ok:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',yok:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7m0-7l-7 7"/></svg>',tekrar:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M5.5 5.5l13 13"/></svg>',uyari:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 21h20L12 3z"/><path d="M12 10v5m0 3v.01"/></svg>',barkod:'<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/></svg>'};
@@ -169,8 +173,9 @@ function isle(ham,yontem='Kamera'){
   clearTimeout(okunamadi);yedek(false);$('okunmadi').hidden=false;
   bekleyen=setTimeout(()=>{
     $('sonuc').className=sinif;
-    if(sinif==='tekrar')uyariSesi();
+    uyariSesi(sinif);
     goster(ikon,mesaj+'\nOkunan: '+kod);
+    $('sonuc').scrollIntoView({block:'nearest'});
     if(navigator.vibrate)navigator.vibrate(sinif==='ok'?100:[300,100,300,100,300]);
   },1000);
   const zaman=new Date().toLocaleString('tr-TR');
@@ -189,7 +194,7 @@ function satirYaz(id,liste){
 }
 function kim(kod){const r=ara(kod);return r.length===1?isim(r[0]):kod}
 function hatalilar(){
-  return [...kayitlar.filter(r=>r.durum!=='Listede').map(r=>[r.kod,r.durum,r.zaman]),
+  return [...kayitlar.filter(r=>r.durum==='Birden fazla kayıt').map(r=>[r.kod,r.durum,r.zaman]),
     ...tekrarlar.map(r=>[kim(r.kod),'Tekrar okutma',r.zaman])];
 }
 function ciz(){
@@ -197,6 +202,7 @@ function ciz(){
   const bekleyenler=satirlar.map((s,i)=>i).filter(i=>!g.has(i));
   $('sayac').textContent='Toplam '+satirlar.length+' · Okunan '+g.size+' · Bekleyen '+bekleyenler.length+' · Okunamayan deneme '+denemeler;
   satirYaz('okunan',kayitlar.filter(r=>r.i!==null).reverse().map(r=>[isim(r.i),r.zaman]));
+  satirYaz('yok',kayitlar.filter(r=>r.durum==='Listede yok').reverse().map(r=>[r.kod,r.zaman]));
   satirYaz('bekleyen',bekleyenler.map(i=>[isim(i)]));
   satirYaz('hatali',hatalilar().reverse());
   satirYaz('okuma',kayitlar.filter(r=>r.yontem&&r.yontem!=='Kamera').reverse().map(r=>[r.i===null?r.kod:isim(r.i),r.yontem,r.zaman]));
