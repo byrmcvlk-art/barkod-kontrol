@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barkod Kontrol</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f2f4f7;color:#1c2430}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.4rem}h2{font-size:1.05rem;margin:0 0 10px}
+section{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;margin-top:10px;font-size:.9rem}
+input,select,button{font:inherit;width:100%;padding:10px;margin-top:4px;border:1px solid #c5ccd6;border-radius:8px;background:#fff;color:inherit}
+button{background:#1d4ed8;color:#fff;border:0;cursor:pointer}
+#sonuc{font-size:1.15rem;text-align:center;white-space:pre-line;overflow-wrap:anywhere}
+.ok{background:#d1fae5!important}.yok{background:#fee2e2!important}.tekrar{background:#fef3c7!important}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+td{border-top:1px solid #e3e7ee;padding:6px 4px;overflow-wrap:anywhere}
+small{color:#5b6573}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Barkod Kontrol</h1>
+<section>
+  <h2>1. Excel listesini yükleyin</h2>
+  <input type="file" id="dosya" accept=".xlsx,.xls,.csv">
+  <div id="ayar" hidden>
+    <label>Sayfa<select id="sayfa"></select></label>
+    <label>Barkodla karşılaştırılacak sütun<select id="anahtar"></select></label>
+    <label>Ad soyad sütunu<select id="ad"></select></label>
+  </div>
+  <p id="durum"><small>İlk satır sütun başlıkları olmalı. Liste cihazınızdan dışarı gönderilmez.</small></p>
+</section>
+<section id="okuma" hidden>
+  <h2>2. Kartı okutun</h2>
+  <button id="kamera">Kamerayı aç</button>
+  <div id="goruntu"></div>
+  <label>Barkod okuyucu veya elle giriş (Enter)<input id="elle" autocomplete="off"></label>
+</section>
+<section id="sonuc" hidden aria-live="assertive"></section>
+<section id="rapor" hidden>
+  <h2>3. Sonuçlar</h2>
+  <p id="sayac"></p>
+  <table><tbody id="kayitlar"></tbody></table>
+  <button id="indir">Sonuçları Excel olarak indir</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let kitap,basliklar=[],satirlar=[],kayitlar=[],tarayici,son={kod:'',an:0};
+
+function norm(v){
+  const s=String(v??'').replace(/\s+/g,'').toLocaleUpperCase('tr');
+  return /^\d+$/.test(s)?s.replace(/^0+(?=\d)/,''):s;
+}
+function hata(m){$('durum').textContent=m}
+
+$('dosya').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  if(kayitlar.length&&!confirm('Okutma kayıtları silinecek. Devam edilsin mi?')){e.target.value='';return}
+  try{
+    const veri=await f.arrayBuffer();
+    kitap=/\.csv$/i.test(f.name)
+      ?XLSX.read(new TextDecoder('utf-8').decode(veri),{type:'string',raw:true})
+      :XLSX.read(veri);
+    $('sayfa').replaceChildren(...kitap.SheetNames.map(n=>new Option(n,n)));
+    sayfaSec();
+  }catch(x){hata('Dosya okunamadı: '+x.message)}
+};
+
+function sayfaSec(){
+  const t=XLSX.utils.sheet_to_json(kitap.Sheets[$('sayfa').value],{header:1,defval:'',raw:true,blankrows:false});
+  basliklar=(t[0]||[]).map((b,i)=>String(b).trim()||'Sütun '+(i+1));
+  satirlar=t.slice(1);
+  for(const id of ['anahtar','ad'])$(id).replaceChildren(...basliklar.map((b,i)=>new Option(b,i)));
+  const bul=r=>Math.max(0,basliklar.findIndex(b=>r.test(b.toLocaleLowerCase('tr'))));
+  $('anahtar').value=bul(/barkod|t\.?c|kimlik|sicil/);
+  $('ad').value=bul(/ad.*soyad|isim|^adı?$/);
+  $('ayar').hidden=false;
+  $('okuma').hidden=$('rapor').hidden=!satirlar.length;
+  sifirla();
+  hata(satirlar.length?satirlar.length+' kişi yüklendi. Sütun seçimlerini kontrol edin.':'Bu sayfada kayıt yok.');
+}
+function sifirla(){kayitlar=[];son={kod:'',an:0};$('sonuc').hidden=true;ciz()}
+$('sayfa').onchange=()=>{
+  if(kayitlar.length&&!confirm('Okutma kayıtları silinecek. Devam edilsin mi?'))return;
+  sayfaSec();
+};
+$('anahtar').onchange=$('ad').onchange=e=>{
+  if(e.target.id==='anahtar'&&kayitlar.length){alert('Karşılaştırma sütunu değiştiği için okutma kayıtları sıfırlandı.');sifirla()}
+  else ciz();
+};
+
+function ara(kod){
+  const k=+$('anahtar').value;
+  const adaylar=[norm(kod),...(kod.match(/(?<!\d)\d{11}(?!\d)/g)||[]).map(norm)];
+  for(const a of adaylar){
+    const bulunan=satirlar.map((s,i)=>i).filter(i=>norm(satirlar[i][k])===a);
+    if(a&&bulunan.length)return bulunan;
+  }
+  return [];
+}
+function isim(i){return String(satirlar[i][+$('ad').value]??'')}
+
+function isle(ham){
+  const kod=String(ham).trim(); if(!kod)return;
+  const bulunan=ara(kod), i=bulunan.length===1?bulunan[0]:null;
+  const onceki=kayitlar.some(r=>i!==null?r.i===i:r.kod===kod);
+  let sinif,mesaj,durum;
+  if(bulunan.length>1){sinif='tekrar';durum='Birden fazla kayıt';mesaj='⚠️ Listede bu değerden '+bulunan.length+' tane var'}
+  else if(i===null){sinif='yok';durum='Listede yok';mesaj='❌ LİSTEDE YOK'}
+  else if(onceki){sinif='tekrar';durum='Tekrar';mesaj='⚠️ DAHA ÖNCE OKUTULDU\n'+isim(i)}
+  else{sinif='ok';durum='Listede';mesaj='✅ LİSTEDE\n'+isim(i)}
+  $('sonuc').className=sinif;
+  $('sonuc').textContent=mesaj+'\nOkunan: '+kod;
+  $('sonuc').hidden=false;
+  if(!onceki)kayitlar.push({kod,i,durum,zaman:new Date().toLocaleString('tr-TR')});
+  if(navigator.vibrate)navigator.vibrate(sinif==='ok'?100:[100,80,100]);
+  ciz();
+}
+function gelenler(){return new Set(kayitlar.filter(r=>r.i!==null).map(r=>r.i))}
+function ciz(){
+  $('sayac').textContent='Listede bulunan: '+gelenler().size+' / '+satirlar.length+' · Listede olmayan okutma: '+kayitlar.filter(r=>r.durum==='Listede yok').length;
+  $('kayitlar').replaceChildren(...kayitlar.slice().reverse().map(r=>{
+    const tr=document.createElement('tr');
+    for(const v of [r.i===null?r.kod:isim(r.i),r.durum,r.zaman])tr.insertCell().textContent=v;
+    return tr;
+  }));
+}
+
+$('elle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();isle(e.target.value);e.target.value=''}};
+
+$('kamera').onclick=async()=>{
+  const dugme=$('kamera'); dugme.disabled=true;
+  try{
+    if(tarayici){await tarayici.stop();tarayici.clear();tarayici=null;dugme.textContent='Kamerayı aç'}
+    else{
+      const t=new Html5Qrcode('goruntu');
+      await t.start({facingMode:'environment'},{fps:10},kod=>{
+        const an=Date.now(), ayni=kod===son.kod&&an-son.an<3000;
+        son={kod,an};
+        if(!ayni)isle(kod);
+      });
+      tarayici=t;dugme.textContent='Kamerayı kapat';
+    }
+  }catch(x){alert('Kamera açılamadı. Kamera iznini ve sayfanın https ile açıldığını kontrol edin.\n'+x)}
+  dugme.disabled=false;
+};
+
+$('indir').onclick=()=>{
+  const g=gelenler(), wb=XLSX.utils.book_new();
+  const ekle=(ad,d)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),ad);
+  ekle('Liste durumu',[[...basliklar,'Okutma durumu','Okutma zamanı'],...satirlar.map((s,i)=>{
+    const r=kayitlar.find(x=>x.i===i);
+    return [...basliklar.map((_,j)=>s[j]??''),r?'Geldi':'Okutulmadı',r?r.zaman:''];
+  })]);
+  ekle('Okutmalar',[['Okunan','Ad soyad','Durum','Zaman'],...kayitlar.map(r=>[r.kod,r.i===null?'':isim(r.i),r.durum,r.zaman])]);
+  XLSX.writeFile(wb,'barkod-sonuclari.xlsx');
+};
+window.onbeforeunload=e=>{if(kayitlar.length)e.preventDefault()};
+</script>
+</body>
+</html>
