@@ -28,12 +28,12 @@ video{width:100%;display:block;border-radius:8px}
 </head>
 <body>
 <main>
-<h1>Barkod Kontrol <small>sürüm 2</small></h1>
+<h1>Barkod Kontrol <small>sürüm 3</small></h1>
 <section>
   <h2>1. Excel listesini yükleyin</h2>
   <input type="file" id="dosya" accept=".xlsx,.xls,.csv">
   <div id="ayar" hidden>
-    <label>Sayfa<select id="sayfa"></select></label>
+    
     <label>Barkodla karşılaştırılacak sütun<select id="anahtar"></select></label>
     <label>Ad soyad sütunu<select id="ad"></select></label>
   </div>
@@ -56,7 +56,7 @@ video{width:100%;display:block;border-radius:8px}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let kitap,basliklar=[],satirlar=[],kayitlar=[],akis,son={kod:'',an:0};
+let kitap,basliklar=[],satirlar=[],kayitlar=[],akis,bekleyen,son={kod:'',an:0};
 
 function norm(v){
   const s=String(v??'').replace(/\s+/g,'').toLocaleUpperCase('tr');
@@ -72,29 +72,23 @@ $('dosya').onchange=async e=>{
     kitap=/\.csv$/i.test(f.name)
       ?XLSX.read(new TextDecoder('utf-8').decode(veri),{type:'string',raw:true})
       :XLSX.read(veri);
-    $('sayfa').replaceChildren(...kitap.SheetNames.map(n=>new Option(n,n)));
     sayfaSec();
   }catch(x){hata('Dosya okunamadı: '+x.message)}
 };
 
 function sayfaSec(){
-  const t=XLSX.utils.sheet_to_json(kitap.Sheets[$('sayfa').value],{header:1,defval:'',raw:true,blankrows:false});
+  const t=XLSX.utils.sheet_to_json(kitap.Sheets[kitap.SheetNames[0]],{header:1,defval:'',raw:true,blankrows:false});
   basliklar=(t[0]||[]).map((b,i)=>String(b).trim()||'Sütun '+(i+1));
   satirlar=t.slice(1);
   for(const id of ['anahtar','ad'])$(id).replaceChildren(...basliklar.map((b,i)=>new Option(b,i)));
-  const bul=r=>Math.max(0,basliklar.findIndex(b=>r.test(b.toLocaleLowerCase('tr'))));
-  $('anahtar').value=bul(/barkod|t\.?c|kimlik|sicil/);
-  $('ad').value=bul(/ad.*soyad|isim|^adı?$/);
+  $('anahtar').value=Math.min(2,basliklar.length-1);
+  $('ad').value=Math.min(1,basliklar.length-1);
   $('ayar').hidden=false;
   $('okuma').hidden=$('rapor').hidden=!satirlar.length;
   sifirla();
-  hata(satirlar.length?satirlar.length+' kişi yüklendi. Sütun seçimlerini kontrol edin.':'Bu sayfada kayıt yok.');
+  hata(satirlar.length?satirlar.length+' kişi yüklendi. Sütun seçimlerini kontrol edin.':'İlk sayfada kayıt yok.');
 }
-function sifirla(){kayitlar=[];son={kod:'',an:0};$('sonuc').hidden=true;ciz()}
-$('sayfa').onchange=()=>{
-  if(kayitlar.length&&!confirm('Okutma kayıtları silinecek. Devam edilsin mi?'))return;
-  sayfaSec();
-};
+function sifirla(){kayitlar=[];son={kod:'',an:0};clearTimeout(bekleyen);$('sonuc').hidden=true;ciz()}
 $('anahtar').onchange=$('ad').onchange=e=>{
   if(e.target.id==='anahtar'&&kayitlar.length){alert('Karşılaştırma sütunu değiştiği için okutma kayıtları sıfırlandı.');sifirla()}
   else ciz();
@@ -120,11 +114,17 @@ function isle(ham){
   else if(i===null){sinif='yok';durum='Listede yok';mesaj='❌ LİSTEDE YOK'}
   else if(onceki){sinif='tekrar';durum='Tekrar';mesaj='⚠️ DAHA ÖNCE OKUTULDU\n'+isim(i)}
   else{sinif='ok';durum='Listede';mesaj='✅ LİSTEDE\n'+isim(i)}
-  $('sonuc').className=sinif;
-  $('sonuc').textContent=mesaj+'\nOkunan: '+kod;
+  clearTimeout(bekleyen);
+  $('sonuc').className='';
+  $('sonuc').textContent='📷 BARKOD OKUNDU\n'+kod;
   $('sonuc').hidden=false;
+  $('sonuc').scrollIntoView({block:'nearest'});
+  bekleyen=setTimeout(()=>{
+    $('sonuc').className=sinif;
+    $('sonuc').textContent=mesaj+'\nOkunan: '+kod;
+    if(navigator.vibrate)navigator.vibrate(sinif==='ok'?100:[100,80,100]);
+  },1000);
   if(!onceki)kayitlar.push({kod,i,durum,zaman:new Date().toLocaleString('tr-TR')});
-  if(navigator.vibrate)navigator.vibrate(sinif==='ok'?100:[100,80,100]);
   ciz();
 }
 function gelenler(){return new Set(kayitlar.filter(r=>r.i!==null).map(r=>r.i))}
